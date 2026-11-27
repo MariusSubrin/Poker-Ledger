@@ -5,15 +5,15 @@ import { App } from './App';
 import { AuthProvider } from './context/AuthContext';
 
 describe('App - Shell responsive et navigation', () => {
-  it('affiche le tableau de bord par défaut avec le titre et les cartes', () => {
+  it('affiche le tableau de bord par défaut avec invite de connexion sans données fictives', () => {
     render(
       <AuthProvider>
         <App />
       </AuthProvider>
     );
     expect(screen.getByRole('heading', { name: /état de la table/i })).toBeInTheDocument();
-    expect(screen.getByText(/mon tapis actuel/i)).toBeInTheDocument();
-    expect(screen.getByText(/classement de la table/i)).toBeInTheDocument();
+    expect(screen.getByText(/bienvenue sur poker ledger/i)).toBeInTheDocument();
+    expect(screen.queryByText('Thomas')).not.toBeInTheDocument();
   });
 
   it('navigue vers l’onglet Compter lors du clic sur le bouton de navigation', async () => {
@@ -27,8 +27,7 @@ describe('App - Shell responsive et navigation', () => {
     const countTab = screen.getByRole('button', { name: /compter/i });
     await user.click(countTab);
 
-    expect(screen.getByRole('heading', { name: /saisie du tapis/i })).toBeInTheDocument();
-    expect(screen.getByText(/total calculé/i)).toBeInTheDocument();
+    expect(screen.getByText(/bienvenue sur poker ledger/i)).toBeInTheDocument();
   });
 
   it('navigue vers l’onglet Mains et affiche les 10 combinaisons officielles', async () => {
@@ -47,7 +46,7 @@ describe('App - Shell responsive et navigation', () => {
     expect(screen.getByText('Carte Haute')).toBeInTheDocument();
   });
 
-  it('navigue vers l’onglet Joueurs et affiche la liste des membres', async () => {
+  it('navigue vers l’onglet Joueurs et affiche le titre Membres de la Table', async () => {
     const user = userEvent.setup();
     render(
       <AuthProvider>
@@ -59,7 +58,5 @@ describe('App - Shell responsive et navigation', () => {
     await user.click(playersTab);
 
     expect(screen.getByRole('heading', { name: /membres de la table/i })).toBeInTheDocument();
-    expect(screen.getAllByText('Thomas').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('Nicolas')).toBeInTheDocument();
   });
 });

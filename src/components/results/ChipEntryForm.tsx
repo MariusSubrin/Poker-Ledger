@@ -50,10 +50,10 @@ const EMPTY_CHIPS: ChipCounts = {
 };
 
 const CHIP_DETAILS: { color: ChipColor; label: string; value: number }[] = [
-  { color: 'blue', label: 'Bleu', value: 1 },
   { color: 'red', label: 'Rouge', value: 5 },
   { color: 'black', label: 'Noir', value: 10 },
   { color: 'green', label: 'Vert', value: 25 },
+  { color: 'blue', label: 'Bleu', value: 50 },
   { color: 'white', label: 'Blanc', value: 100 }
 ];
 

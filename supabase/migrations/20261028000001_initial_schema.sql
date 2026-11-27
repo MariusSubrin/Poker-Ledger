@@ -95,11 +95,11 @@ CREATE TABLE IF NOT EXISTS public.daily_results (
             white_count IS NOT NULL
         )
     ),
-    -- Formule mathématique immuable : bleu*1 + rouge*5 + noir*10 + vert*25 + blanc*100
+    -- Formule mathématique immuable : rouge*5 + noir*10 + vert*25 + bleu*50 + blanc*100
     CONSTRAINT chk_detailed_total_exact_match CHECK (
         entry_mode != 'detailed' OR (
             total = (
-                blue_count * 1 +
+                blue_count * 50 +
                 red_count * 5 +
                 black_count * 10 +
                 green_count * 25 +

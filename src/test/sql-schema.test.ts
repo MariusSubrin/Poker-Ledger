@@ -23,8 +23,8 @@ describe('Supabase SQL Schema & RLS Policy Integrity', () => {
   });
 
   it('applique la contrainte mathématique exacte pour les jetons', () => {
-    // total = blue*1 + red*5 + black*10 + green*25 + white*100
-    expect(sql).toMatch(/blue_count\s*\*\s*1/);
+    // total = blue*50 + red*5 + black*10 + green*25 + white*100
+    expect(sql).toMatch(/blue_count\s*\*\s*50/);
     expect(sql).toMatch(/red_count\s*\*\s*5/);
     expect(sql).toMatch(/black_count\s*\*\s*10/);
     expect(sql).toMatch(/green_count\s*\*\s*25/);

@@ -45,14 +45,14 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Actions utilisateur & invitations */}
         <div className="flex items-center gap-2">
-          {isOwner && onInviteClick && (
+          {isAuthenticated && isOwner && onInviteClick && (
             <button
               onClick={onInviteClick}
               aria-label="Inviter un joueur"
-              className="hidden sm:flex items-center gap-1.5 py-1 px-2.5 rounded-full bg-[#0e2219] border border-[#c5a059]/40 text-[#dfba73] text-xs font-semibold hover:bg-[#132c20] transition-colors"
+              className="flex items-center gap-1.5 py-1.5 px-2.5 rounded-full bg-[#0e2219] border border-[#c5a059]/40 text-[#dfba73] text-xs font-semibold hover:bg-[#132c20] transition-colors"
             >
               <KeyRound className="w-3.5 h-3.5" />
-              <span>Inviter</span>
+              <span className="hidden xs:inline sm:inline">Inviter</span>
             </button>
           )}
 

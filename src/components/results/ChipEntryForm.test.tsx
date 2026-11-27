@@ -15,12 +15,23 @@ describe('ChipEntryForm - Saisie des jetons et validation', () => {
     expect(screen.getByRole('button', { name: /mode détaillé/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /total direct/i })).toBeInTheDocument();
 
-    // Vérifie que les 5 couleurs de jetons sont affichées
-    expect(screen.getByText(/bleu \(1 pt\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/rouge \(5 pts\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/noir \(10 pts\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/vert \(25 pts\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/blanc \(100 pts\)/i)).toBeInTheDocument();
+    // Vérifie que les 5 couleurs de jetons sont affichées dans l'ordre croissant (5, 10, 25, 50, 100)
+    const redLabel = screen.getByText(/rouge \(5 pts\)/i);
+    const blackLabel = screen.getByText(/noir \(10 pts\)/i);
+    const greenLabel = screen.getByText(/vert \(25 pts\)/i);
+    const blueLabel = screen.getByText(/bleu \(50 pts\)/i);
+    const whiteLabel = screen.getByText(/blanc \(100 pts\)/i);
+
+    expect(redLabel).toBeInTheDocument();
+    expect(blackLabel).toBeInTheDocument();
+    expect(greenLabel).toBeInTheDocument();
+    expect(blueLabel).toBeInTheDocument();
+    expect(whiteLabel).toBeInTheDocument();
+
+    expect(redLabel.compareDocumentPosition(blackLabel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(blackLabel.compareDocumentPosition(greenLabel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(greenLabel.compareDocumentPosition(blueLabel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(blueLabel.compareDocumentPosition(whiteLabel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('incrémente le total lors du clic sur le bouton + d’une couleur', async () => {

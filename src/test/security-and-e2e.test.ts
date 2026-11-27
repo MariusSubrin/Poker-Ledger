@@ -35,11 +35,11 @@ describe('Phase 7 - Tests d’intégration, parcours critiques et sécurité', (
         userId,
         resultDate: '2026-10-28',
         entryMode: 'detailed',
-        chipCounts: { blue: 10, red: 5, black: 4, green: 2, white: 1 } // 10 + 25 + 40 + 50 + 100 = 225
+        chipCounts: { blue: 10, red: 5, black: 4, green: 2, white: 1 } // 500 + 25 + 40 + 50 + 100 = 715
       });
 
       expect(res.error).toBeUndefined();
-      expect(res.result?.total).toBe(225);
+      expect(res.result?.total).toBe(715);
       expect(res.result?.entryMode).toBe('detailed');
       expect(res.isUpdate).toBe(false);
     });
@@ -134,10 +134,10 @@ describe('Phase 7 - Tests d’intégration, parcours critiques et sécurité', (
   describe('Parcours 8 & Tests négatifs de sécurité', () => {
     it('sécurité : ne fait jamais confiance à un total client en mode détaillé', () => {
       const counts = { blue: 5, red: 2, black: 1, green: 0, white: 0 };
-      // 5*1 + 2*5 + 1*10 = 25
+      // 5*50 + 2*5 + 1*10 = 270
       const recalculated = calculateDetailedTotal(counts);
-      expect(recalculated).toBe(25);
-      // Même si un attaquant tente d'injecter 99999, le calcul arithmétique force 25
+      expect(recalculated).toBe(270);
+      // Même si un attaquant tente d'injecter 99999, le calcul arithmétique force 270
       expect(recalculated).not.toBe(99999);
     });
 

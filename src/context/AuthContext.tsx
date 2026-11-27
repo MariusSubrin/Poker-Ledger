@@ -1,18 +1,22 @@
-import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from 'react';
 import { User } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { Group, GroupMember, UserProfile } from '../types';
 import { getUserProfile, signOut as authSignOut } from '../services/auth';
-import { getUserMembership } from '../services/groups';
+import { getUserMemberships, UserGroupMembership } from '../services/groups';
+
+const ACTIVE_GROUP_STORAGE_KEY = 'poker_ledger_active_group_id';
 
 export interface AuthContextType {
   user: User | null;
   profile: UserProfile | null;
+  groups: UserGroupMembership[];
   currentGroup: Group | null;
   membership: GroupMember | null;
   isLoading: boolean;
   isConfigured: boolean;
-  refreshSession: () => Promise<void>;
+  refreshSession: (preferredGroupId?: string) => Promise<void>;
+  selectGroup: (groupId: string) => void;
   signOut: () => Promise<void>;
   // Mode démo / aperçu si Supabase n'est pas encore branché
   isDemoMode: boolean;
@@ -24,6 +28,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [groups, setGroups] = useState<UserGroupMembership[]>([]);
   const [currentGroup, setCurrentGroup] = useState<Group | null>(null);
   const [membership, setMembership] = useState<GroupMember | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -31,7 +36,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const isConfigured = useMemo(() => isSupabaseConfigured(), []);
 
-  const refreshSession = async () => {
+  const applyActiveGroup = useCallback((memberships: UserGroupMembership[], targetGroupId?: string | null) => {
+    if (memberships.length === 0) {
+      setCurrentGroup(null);
+      setMembership(null);
+      return;
+    }
+
+    const storedId = (() => {
+      try {
+        return localStorage.getItem(ACTIVE_GROUP_STORAGE_KEY);
+      } catch {
+        return null;
+      }
+    })();
+
+    const selected =
+      (targetGroupId && memberships.find((m) => m.group.id === targetGroupId)) ||
+      (storedId && memberships.find((m) => m.group.id === storedId)) ||
+      memberships[0];
+
+    setCurrentGroup(selected.group);
+    setMembership(selected.membership);
+    try {
+      localStorage.setItem(ACTIVE_GROUP_STORAGE_KEY, selected.group.id);
+    } catch {
+      // Ignorer
+    }
+  }, []);
+
+  const selectGroup = (groupId: string) => {
+    applyActiveGroup(groups, groupId);
+  };
+
+  const refreshSession = useCallback(async (preferredGroupId?: string) => {
     if (!isSupabaseConfigured()) {
       setIsLoading(false);
       return;
@@ -41,16 +79,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
         setUser(session.user);
-        const [userProfile, userGroup] = await Promise.all([
+        const [userProfile, userMemberships] = await Promise.all([
           getUserProfile(session.user.id),
-          getUserMembership(session.user.id)
+          getUserMemberships(session.user.id)
         ]);
         setProfile(userProfile);
-        setCurrentGroup(userGroup.group);
-        setMembership(userGroup.membership);
+        setGroups(userMemberships);
+        applyActiveGroup(userMemberships, preferredGroupId);
       } else {
         setUser(null);
         setProfile(null);
+        setGroups([]);
         setCurrentGroup(null);
         setMembership(null);
       }
@@ -59,7 +98,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [applyActiveGroup]);
 
   useEffect(() => {
     refreshSession();
@@ -72,6 +111,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } else {
           setUser(null);
           setProfile(null);
+          setGroups([]);
           setCurrentGroup(null);
           setMembership(null);
           setIsLoading(false);
@@ -84,12 +124,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else {
       setIsLoading(false);
     }
-  }, []);
+  }, [refreshSession]);
 
   const handleSignOut = async () => {
     await authSignOut();
     setUser(null);
     setProfile(null);
+    setGroups([]);
     setCurrentGroup(null);
     setMembership(null);
   };
@@ -99,11 +140,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         user,
         profile,
+        groups,
         currentGroup,
         membership,
         isLoading,
         isConfigured,
         refreshSession,
+        selectGroup,
         signOut: handleSignOut,
         isDemoMode,
         setDemoMode: setIsDemoMode

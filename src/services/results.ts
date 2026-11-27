@@ -308,6 +308,46 @@ export async function getResultForDate(
 }
 
 /**
+ * Récupère tous les résultats d'un groupe (pour le classement et les graphiques)
+ */
+export async function getGroupResults(groupId: string): Promise<DailyResult[]> {
+  if (!isSupabaseConfigured()) {
+    const list = getLocalResults().filter((r) => r.groupId === groupId);
+    list.sort((a, b) => a.resultDate.localeCompare(b.resultDate));
+    return list;
+  }
+
+  const { data, error } = await supabase
+    .from('daily_results')
+    .select('*')
+    .eq('group_id', groupId)
+    .order('result_date', { ascending: true });
+
+  if (error || !data) return [];
+
+  return data.map((d) => ({
+    id: d.id,
+    groupId: d.group_id,
+    userId: d.user_id,
+    resultDate: d.result_date,
+    entryMode: d.entry_mode as EntryMode,
+    total: d.total,
+    chipCounts:
+      d.entry_mode === 'detailed'
+        ? {
+            blue: d.blue_count ?? 0,
+            red: d.red_count ?? 0,
+            black: d.black_count ?? 0,
+            green: d.green_count ?? 0,
+            white: d.white_count ?? 0
+          }
+        : null,
+    createdAt: d.created_at,
+    updatedAt: d.updated_at
+  }));
+}
+
+/**
  * Récupère tous les résultats d'un utilisateur pour un groupe (triés du plus récent au plus ancien)
  */
 export async function getUserResults(groupId: string, userId: string): Promise<DailyResult[]> {

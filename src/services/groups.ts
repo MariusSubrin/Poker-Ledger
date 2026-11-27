@@ -67,55 +67,80 @@ export async function joinGroupWithCode(
   return { groupId: data as string };
 }
 
+export interface UserGroupMembership {
+  group: Group;
+  membership: GroupMember;
+}
+
 /**
- * Récupère le groupe et l'adhésion d'un utilisateur
+ * Récupère toutes les tables actives dont l'utilisateur est membre
  */
-export async function getUserMembership(
-  userId: string
-): Promise<{ group: Group | null; membership: GroupMember | null; error?: string }> {
+export async function getUserMemberships(userId: string): Promise<UserGroupMembership[]> {
   if (!isSupabaseConfigured()) {
-    return { group: null, membership: null };
+    return [];
   }
 
-  const { data: memberData, error: memberError } = await supabase
+  const { data: memberRows, error: memberError } = await supabase
     .from('group_members')
     .select('*')
     .eq('user_id', userId)
     .eq('status', 'active')
-    .maybeSingle();
+    .order('joined_at', { ascending: false });
 
-  if (memberError || !memberData) {
-    return { group: null, membership: null, error: memberError?.message };
+  if (memberError || !memberRows || memberRows.length === 0) {
+    return [];
   }
 
-  const { data: groupData, error: groupError } = await supabase
+  const groupIds = memberRows.map((m) => m.group_id);
+  const { data: groupRows, error: groupError } = await supabase
     .from('groups')
     .select('*')
-    .eq('id', memberData.group_id)
-    .single();
+    .in('id', groupIds);
 
-  if (groupError || !groupData) {
-    return { group: null, membership: null, error: groupError?.message };
+  if (groupError || !groupRows) {
+    return [];
   }
 
-  return {
-    group: {
-      id: groupData.id,
-      name: groupData.name,
-      ownerUserId: groupData.owner_user_id,
-      timezone: groupData.timezone,
-      createdAt: groupData.created_at
-    },
-    membership: {
-      groupId: memberData.group_id,
-      userId: memberData.user_id,
-      nickname: memberData.nickname,
-      role: memberData.role as 'owner' | 'member',
-      status: memberData.status as 'active' | 'archived',
-      joinedAt: memberData.joined_at,
-      archivedAt: memberData.archived_at
-    }
-  };
+  const groupMap = new Map(groupRows.map((g) => [g.id, g]));
+  const result: UserGroupMembership[] = [];
+
+  for (const m of memberRows) {
+    const g = groupMap.get(m.group_id);
+    if (!g) continue;
+    result.push({
+      group: {
+        id: g.id,
+        name: g.name,
+        ownerUserId: g.owner_user_id,
+        timezone: g.timezone,
+        createdAt: g.created_at
+      },
+      membership: {
+        groupId: m.group_id,
+        userId: m.user_id,
+        nickname: m.nickname,
+        role: m.role as 'owner' | 'member',
+        status: m.status as 'active' | 'archived',
+        joinedAt: m.joined_at,
+        archivedAt: m.archived_at
+      }
+    });
+  }
+
+  return result;
+}
+
+/**
+ * Récupère le groupe et l'adhésion principale d'un utilisateur
+ */
+export async function getUserMembership(
+  userId: string
+): Promise<{ group: Group | null; membership: GroupMember | null; error?: string }> {
+  const all = await getUserMemberships(userId);
+  if (all.length === 0) {
+    return { group: null, membership: null };
+  }
+  return all[0];
 }
 
 /**

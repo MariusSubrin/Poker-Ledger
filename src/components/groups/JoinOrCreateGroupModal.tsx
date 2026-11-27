@@ -8,11 +8,25 @@ import { X, Users, Plus, Hash, CheckCircle2, AlertCircle } from 'lucide-react';
 export interface JoinOrCreateGroupModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialTab?: 'join' | 'create';
+  onRequireAuth?: () => void;
 }
 
-export const JoinOrCreateGroupModal: React.FC<JoinOrCreateGroupModalProps> = ({ isOpen, onClose }) => {
-  const { refreshSession } = useAuth();
-  const [tab, setTab] = useState<'join' | 'create'>('join');
+export const JoinOrCreateGroupModal: React.FC<JoinOrCreateGroupModalProps> = ({
+  isOpen,
+  onClose,
+  initialTab = 'join',
+  onRequireAuth
+}) => {
+  const { user, refreshSession } = useAuth();
+  const [tab, setTab] = useState<'join' | 'create'>(initialTab);
+
+  React.useEffect(() => {
+    if (isOpen) {
+      setTab(initialTab);
+      setMessage(null);
+    }
+  }, [isOpen, initialTab]);
 
   // État formulaire Rejoindre
   const [inviteCode, setInviteCode] = useState('');
@@ -29,6 +43,10 @@ export const JoinOrCreateGroupModal: React.FC<JoinOrCreateGroupModalProps> = ({ 
 
   const handleJoin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) {
+      setMessage({ type: 'error', text: 'Veuillez d’abord vous connecter pour rejoindre une table.' });
+      return;
+    }
     setMessage(null);
     setLoading(true);
 
@@ -38,8 +56,10 @@ export const JoinOrCreateGroupModal: React.FC<JoinOrCreateGroupModalProps> = ({ 
         setMessage({ type: 'error', text: res.error });
       } else {
         setMessage({ type: 'success', text: 'Vous avez rejoint la table avec succès !' });
-        await refreshSession();
-        setTimeout(onClose, 1200);
+        setInviteCode('');
+        setJoinNickname('');
+        await refreshSession(res.groupId);
+        setTimeout(onClose, 800);
       }
     } catch (err: unknown) {
       setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Erreur inattendue' });
@@ -50,6 +70,10 @@ export const JoinOrCreateGroupModal: React.FC<JoinOrCreateGroupModalProps> = ({ 
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) {
+      setMessage({ type: 'error', text: 'Veuillez d’abord vous connecter pour créer une table.' });
+      return;
+    }
     setMessage(null);
     setLoading(true);
 
@@ -59,8 +83,10 @@ export const JoinOrCreateGroupModal: React.FC<JoinOrCreateGroupModalProps> = ({ 
         setMessage({ type: 'error', text: res.error });
       } else {
         setMessage({ type: 'success', text: 'Table de poker créée avec succès !' });
-        await refreshSession();
-        setTimeout(onClose, 1200);
+        setTableName('');
+        setOwnerNickname('');
+        await refreshSession(res.groupId);
+        setTimeout(onClose, 800);
       }
     } catch (err: unknown) {
       setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Erreur inattendue' });
@@ -105,6 +131,25 @@ export const JoinOrCreateGroupModal: React.FC<JoinOrCreateGroupModalProps> = ({ 
             Créer une table
           </button>
         </div>
+
+        {!user && (
+          <div className="mb-4 p-3 rounded-xl bg-amber-950/70 border border-amber-800/60 text-amber-200 text-xs flex items-center justify-between gap-2">
+            <span>Connectez-vous d’abord pour créer ou rejoindre une table.</span>
+            {onRequireAuth && (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  onClose();
+                  onRequireAuth();
+                }}
+              >
+                Connexion
+              </Button>
+            )}
+          </div>
+        )}
 
         {message && (
           <div

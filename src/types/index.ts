@@ -1,12 +1,14 @@
 export type ChipColor = 'blue' | 'red' | 'black' | 'green' | 'white';
 
 export const CHIP_VALUES: Record<ChipColor, number> = {
-  blue: 1,
   red: 5,
   black: 10,
   green: 25,
+  blue: 50,
   white: 100
 } as const;
+
+export const CHIP_ORDER: ChipColor[] = ['red', 'black', 'green', 'blue', 'white'];
 
 export const CHIP_LABELS: Record<ChipColor, { name: string; colorClass: string; bgClass: string }> = {
   blue: { name: 'Bleu', colorClass: 'text-blue-400', bgClass: 'bg-blue-600' },

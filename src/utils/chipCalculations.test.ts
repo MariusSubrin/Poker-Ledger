@@ -14,17 +14,17 @@ import { CHIP_VALUES } from '../types';
 describe('chipCalculations - Règles métier de calcul des jetons', () => {
   describe('Valeurs fixes des jetons', () => {
     it('doit respecter strictement le barème officiel', () => {
-      expect(CHIP_VALUES.blue).toBe(1);
       expect(CHIP_VALUES.red).toBe(5);
       expect(CHIP_VALUES.black).toBe(10);
       expect(CHIP_VALUES.green).toBe(25);
+      expect(CHIP_VALUES.blue).toBe(50);
       expect(CHIP_VALUES.white).toBe(100);
     });
   });
 
   describe('calculateDetailedTotal', () => {
     it('calcule correctement pour une seule couleur isolée', () => {
-      expect(calculateDetailedTotal({ blue: 10, red: 0, black: 0, green: 0, white: 0 })).toBe(10);
+      expect(calculateDetailedTotal({ blue: 10, red: 0, black: 0, green: 0, white: 0 })).toBe(500);
       expect(calculateDetailedTotal({ blue: 0, red: 10, black: 0, green: 0, white: 0 })).toBe(50);
       expect(calculateDetailedTotal({ blue: 0, red: 0, black: 10, green: 0, white: 0 })).toBe(100);
       expect(calculateDetailedTotal({ blue: 0, red: 0, black: 0, green: 10, white: 0 })).toBe(250);
@@ -32,9 +32,9 @@ describe('chipCalculations - Règles métier de calcul des jetons', () => {
     });
 
     it('calcule correctement une combinaison mixte réaliste', () => {
-      // 12 bleus (12) + 8 rouges (40) + 15 noirs (150) + 6 verts (150) + 3 blancs (300) = 652
+      // 12 bleus (600) + 8 rouges (40) + 15 noirs (150) + 6 verts (150) + 3 blancs (300) = 1240
       const counts = { blue: 12, red: 8, black: 15, green: 6, white: 3 };
-      expect(calculateDetailedTotal(counts)).toBe(652);
+      expect(calculateDetailedTotal(counts)).toBe(1240);
     });
 
     it('gère correctement des quantités nulles (tous à 0)', () => {

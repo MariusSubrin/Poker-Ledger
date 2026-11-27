@@ -24,17 +24,17 @@ describe('results service - Enregistrement et intégrité des relevés', () => {
       resultDate: '2026-10-28',
       entryMode: 'detailed',
       chipCounts: {
-        blue: 10,   // 10
+        blue: 10,   // 500
         red: 5,     // 25
         black: 8,   // 80
         green: 4,   // 100
-        white: 2    // 200 => Total = 415
+        white: 2    // 200 => Total = 905
       }
     });
 
     expect(res.error).toBeUndefined();
     expect(res.result).toBeDefined();
-    expect(res.result?.total).toBe(415);
+    expect(res.result?.total).toBe(905);
     expect(res.result?.entryMode).toBe('detailed');
     expect(res.result?.chipCounts?.blue).toBe(10);
   });
