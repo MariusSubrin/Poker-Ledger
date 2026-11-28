@@ -21,7 +21,7 @@ BEGIN
     END IF;
 
     -- Calcul du hash SHA-256 du code transmis (fonction native pg_catalog.sha256)
-    v_hash := encode(sha256(convert_to(upper(trim(p_invite_code)), 'UTF8')), 'hex');
+    v_hash := encode(digest(convert_to(upper(trim(p_invite_code)), 'UTF8'), 'sha256'), 'hex');
 
     -- Verrouillage de la ligne d'invitation contre les utilisations concurrentes (FOR UPDATE)
     SELECT * INTO v_invite
