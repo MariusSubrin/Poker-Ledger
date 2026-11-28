@@ -30,8 +30,9 @@ export async function signUpWithEmail(email: string, password: string, displayNa
     return { user: null, session: null, error: error.message };
   }
 
-  // Création du profil initial dans public.profiles si session disponible
-  if (data.user) {
+  // Création du profil initial dans public.profiles uniquement si la session est active
+  // (sinon l'utilisateur n'est pas encore authentifié avant confirmation d'e-mail, et le profil sera créé à la connexion)
+  if (data.user && data.session) {
     await upsertProfile(data.user.id, displayName);
   }
 
@@ -128,11 +129,17 @@ export async function upsertProfile(userId: string, displayName: string, avatarK
     return false;
   }
 
-  const { error } = await supabase.from('profiles').upsert({
-    user_id: userId,
-    display_name: displayName.trim(),
-    avatar_key: avatarKey || null
-  });
+  const trimmed = displayName.trim();
+  const safeName = trimmed.length >= 2 ? trimmed.slice(0, 50) : 'Joueur';
+
+  const { error } = await supabase.from('profiles').upsert(
+    {
+      user_id: userId,
+      display_name: safeName,
+      avatar_key: avatarKey || null
+    },
+    { onConflict: 'user_id' }
+  );
 
   return !error;
 }

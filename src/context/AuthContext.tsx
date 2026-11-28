@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useMemo, useCall
 import { User } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { Group, GroupMember, UserProfile } from '../types';
-import { getUserProfile, signOut as authSignOut } from '../services/auth';
+import { getUserProfile, upsertProfile, signOut as authSignOut } from '../services/auth';
 import { getUserMemberships, UserGroupMembership } from '../services/groups';
 
 const ACTIVE_GROUP_STORAGE_KEY = 'poker_ledger_active_group_id';
@@ -79,10 +79,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
         setUser(session.user);
-        const [userProfile, userMemberships] = await Promise.all([
+        let [userProfile, userMemberships] = await Promise.all([
           getUserProfile(session.user.id),
           getUserMemberships(session.user.id)
         ]);
+
+        // Si le profil n'existe pas encore (ex: inscription avec confirmation e-mail ou Magic Link), on le crée maintenant que l'utilisateur est authentifié
+        if (!userProfile) {
+          const metaName =
+            typeof session.user.user_metadata?.display_name === 'string'
+              ? session.user.user_metadata.display_name
+              : '';
+          const fallbackName = metaName.trim() || session.user.email?.split('@')[0] || 'Joueur';
+          const created = await upsertProfile(session.user.id, fallbackName);
+          if (created) {
+            userProfile = await getUserProfile(session.user.id);
+          }
+        }
+
         setProfile(userProfile);
         setGroups(userMemberships);
         applyActiveGroup(userMemberships, preferredGroupId);

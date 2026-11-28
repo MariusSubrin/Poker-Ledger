@@ -38,14 +38,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           });
         }
       } else if (mode === 'signup') {
-        if (!displayName.trim()) {
-          setMessage({ type: 'error', text: 'Veuillez saisir votre pseudo.' });
+        if (displayName.trim().length < 2) {
+          setMessage({ type: 'error', text: 'Votre pseudo doit contenir au moins 2 caractères.' });
           setLoading(false);
           return;
         }
         const res = await signUpWithEmail(email, password, displayName);
         if (res.error) {
           setMessage({ type: 'error', text: res.error });
+        } else if (!res.session) {
+          setMessage({
+            type: 'success',
+            text: 'Compte créé ! Vérifiez votre boîte mail pour confirmer votre adresse puis connectez-vous.'
+          });
         } else {
           setMessage({
             type: 'success',
