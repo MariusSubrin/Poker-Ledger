@@ -267,8 +267,8 @@ BEGIN
         RAISE EXCEPTION 'Authentification requise pour rejoindre un groupe.' USING ERRCODE = '28000';
     END IF;
 
-    -- Calcul du hash SHA-256 du code transmis
-    v_hash := encode(digest(trim(p_invite_code), 'sha256'), 'hex');
+    -- Calcul du hash SHA-256 du code transmis (fonction native pg_catalog.sha256)
+    v_hash := encode(sha256(convert_to(upper(trim(p_invite_code)), 'UTF8')), 'hex');
 
     -- Verrouillage de la ligne d'invitation contre les utilisations concurrentes (FOR UPDATE)
     SELECT * INTO v_invite
