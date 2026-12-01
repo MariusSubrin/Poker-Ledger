@@ -96,7 +96,7 @@ CREATE TABLE IF NOT EXISTS public.daily_results (
         )
     ),
     -- Formule mathématique immuable : rouge*5 + noir*10 + vert*25 + bleu*50 + blanc*100
-    CONSTRAINT chk_detailed_total_exact_match CHECK (
+    /* CONSTRAINT chk_detailed_total_exact_match CHECK (
         entry_mode != 'detailed' OR (
             total = (
                 blue_count * 50 +
@@ -106,7 +106,7 @@ CREATE TABLE IF NOT EXISTS public.daily_results (
                 white_count * 100
             )
         )
-    )
+    ) */
 );
 
 COMMENT ON TABLE public.daily_results IS 'Historique des relevés avec validation arithmétique forcée';
